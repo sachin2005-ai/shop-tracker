@@ -1,0 +1,107 @@
+import streamlit as st
+import pandas as pd
+import db
+
+# Make sure the database tables exist before the app runs
+db.create_tables()
+
+# Main title shown at the top of the app
+st.title("Shop Stock & Billing Tracker")
+
+# Sidebar menu to switch between pages
+page = st.sidebar.radio("Menu", ["Add Item", "Sell", "Stock"])
+
+# ---------------- PAGE 1: ADD ITEM ----------------
+if page == "Add Item":
+    st.header("Add New Item")
+
+    # Input boxes for the new item details
+    name = st.text_input("Item Name (e.g., Ponni Rice 1kg)")
+    price = st.number_input("Price (Rs.)", value=0.0, step=1.0)
+    stock = st.number_input("Starting Stock", value=0, step=1)
+    low_stock_limit = st.number_input("Low Stock Limit", value=10, step=1)
+
+    # Save the item when the button is clicked
+    if st.button("Add Item"):
+        db.add_item(name, price, int(stock), int(low_stock_limit))
+        st.success(f"Added '{name}' to stock!")
+
+# ---------------- PAGE 2: SELL ----------------
+elif page == "Sell":
+    st.header("Sell an Item")
+
+    # Load all items from the database
+    items = db.get_items()
+
+    if len(items) == 0:
+        st.info("No items found. Please add an item on the 'Add Item' page first.")
+    else:
+        # Build a dictionary: friendly text label -> item id
+        item_map = {}
+        for item in items:
+            item_id = item[0]
+            item_name = item[1]
+            item_price = item[2]
+            item_stock = item[3]
+            label = f"{item_name} (Rs. {item_price:.2f} | Stock: {item_stock})"
+            item_map[label] = item_id
+
+        # Dropdown to pick which item the customer is buying
+        selected_label = st.selectbox("Choose Item", list(item_map.keys()))
+        quantity = st.number_input("Quantity to Sell", value=1, step=1)
+
+        # Record the sale when the button is clicked
+        if st.button("Record Sale"):
+            selected_id = item_map[selected_label]
+            ok, message = db.record_sale(selected_id, int(quantity))
+
+            if ok:
+                st.success(message)
+            else:
+                st.error(message)
+
+# ---------------- PAGE 3: STOCK ----------------
+elif page == "Stock":
+    st.header("Current Stock")
+
+    # Load all items from the database
+    items = db.get_items()
+
+    if len(items) == 0:
+        st.info("No items in stock yet. Add some on the 'Add Item' page.")
+    else:
+        # Turn the list of rows into a table using pandas
+        columns = ["ID", "Name", "Price (Rs.)", "Stock", "Low Stock Limit"]
+        df = pd.DataFrame(items, columns=columns)
+
+        # Find items whose stock is below their low stock limit
+        low_stock_items = []
+        statuses = []
+        for item in items:
+            item_name = item[1]
+            item_stock = item[3]
+            item_limit = item[4]
+
+            if item_stock < item_limit:
+                low_stock_items.append(f"{item_name} ({item_stock} left, limit {item_limit})")
+                statuses.append("LOW STOCK")
+            else:
+                statuses.append("OK")
+
+        # Add the Status column to the table
+        df["Status"] = statuses
+
+        # Show a clear warning box if any item is low on stock
+        if len(low_stock_items) > 0:
+            st.warning("Low stock alert! Please restock: " + ", ".join(low_stock_items))
+
+        # Highlight low-stock rows in light red
+        def highlight_low_stock(row):
+            if row["Stock"] < row["Low Stock Limit"]:
+                return ["background-color: #ffcccc; color: black"] * len(row)
+            return [""] * len(row)
+
+        styled_df = df.style.apply(highlight_low_stock, axis=1)
+
+        # Show the styled table on the page
+        st.dataframe(styled_df)

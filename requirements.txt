@@ -1,2 +1,2 @@
-# Step 1 uses only Python's built-in sqlite3 library.
-# streamlit and pandas will be added in Step 2.
+streamlit
+pandas
