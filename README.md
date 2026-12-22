@@ -68,9 +68,11 @@ shop-tracker/
 
 ## Screenshots
 
-> **Placeholder:** Add screenshots of your app here after taking them!
->
-> - `Add Item` page: `![Add Item Page](screenshots/add-item.png)`
-> - `Sell` page: `![Sell Page](screenshots/sell.png)`
-> - `Stock` page (with low-stock warning): `![Stock Page](screenshots/stock.png)`
-> - `Reports` page (total sales, table, CSV button, bar chart): `![Reports Page](screenshots/reports.png)`
+### Stock page
+![Stock page](screenshots/stock.png)
+
+### Sell page
+![Sell page](screenshots/sell.png)
+
+### Reports page
+![Reports page](screenshots/reports.png)
