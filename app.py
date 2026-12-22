@@ -9,7 +9,7 @@ db.create_tables()
 st.title("Shop Stock & Billing Tracker")
 
 # Sidebar menu to switch between pages
-page = st.sidebar.radio("Menu", ["Add Item", "Sell", "Stock"])
+page = st.sidebar.radio("Menu", ["Add Item", "Sell", "Stock", "Reports"])
 
 # ---------------- PAGE 1: ADD ITEM ----------------
 if page == "Add Item":
@@ -105,3 +105,36 @@ elif page == "Stock":
 
         # Show the styled table on the page
         st.dataframe(styled_df)
+
+# ---------------- PAGE 4: REPORTS ----------------
+elif page == "Reports":
+    st.header("Sales Reports")
+
+    # Load all sales from the database (newest first)
+    sales = db.get_sales()
+
+    if len(sales) == 0:
+        st.info("No sales recorded yet. Make a sale on the 'Sell' page first.")
+    else:
+        # Turn the sales list into a table using pandas
+        columns = ["Sale ID", "Item ID", "Item", "Quantity", "Total (Rs.)", "Date"]
+        df = pd.DataFrame(sales, columns=columns)
+
+        # Get today's date in YYYY-MM-DD format
+        today = pd.Timestamp.now().strftime("%Y-%m-%d")
+
+        # Filter only today's sales and add up the total amount
+        today_sales = df[df["Date"].str.startswith(today)]
+        today_total = today_sales["Total (Rs.)"].sum()
+
+        # Show today's total sales as a big number card
+        st.metric("Today's Total Sales", f"Rs. {today_total:.2f}")
+
+        # Show a table of recent sales
+        st.subheader("Recent Sales")
+        st.dataframe(df)
+
+        # Add up total sales (Rs.) for each item and draw a bar chart
+        st.subheader("Sales by Item (Rs.)")
+        sales_by_item = df.groupby("Item")["Total (Rs.)"].sum()
+        st.bar_chart(sales_by_item)
