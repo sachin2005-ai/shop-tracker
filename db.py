@@ -43,18 +43,41 @@ def create_tables():
 
 
 def add_item(name, price, stock, low_stock_limit=10):
+    # Remove extra spaces at the start and end of the name
+    clean_name = name.strip()
+
+    # Check for empty name
+    if clean_name == "":
+        return False, "Please enter an item name. It cannot be empty."
+
+    # Check for invalid or negative numbers
+    if price <= 0:
+        return False, "Price must be greater than 0."
+    if stock < 0:
+        return False, "Starting stock cannot be negative."
+    if low_stock_limit < 0:
+        return False, "Low stock limit cannot be negative."
+
     conn = get_connection()
     cursor = conn.cursor()
+
+    # Check if an item with the same name already exists (ignores upper/lower case)
+    cursor.execute("SELECT id FROM items WHERE LOWER(name) = LOWER(?)", (clean_name,))
+    existing_item = cursor.fetchone()
+    if existing_item is not None:
+        conn.close()
+        return False, f"'{clean_name}' already exists! Please use a different name."
 
     # Insert a new item into the 'items' table
     # The ? symbols are safe placeholders for our values
     cursor.execute(
         "INSERT INTO items (name, price, stock, low_stock_limit) VALUES (?, ?, ?, ?)",
-        (name, price, stock, low_stock_limit),
+        (clean_name, price, stock, low_stock_limit),
     )
 
     conn.commit()
     conn.close()
+    return True, f"Added '{clean_name}' to stock!"
 
 
 def get_items():
@@ -70,6 +93,10 @@ def get_items():
 
 
 def record_sale(item_id, quantity):
+    # Check that quantity is a positive number
+    if quantity <= 0:
+        return False, "Quantity to sell must be at least 1."
+
     conn = get_connection()
     cursor = conn.cursor()
 
@@ -166,3 +193,11 @@ if __name__ == "__main__":
     print("\nRecorded sales:")
     for sale in get_sales():
         print(sale)
+
+    # 5. Test validation checks (should all be refused)
+    print("\nValidation tests:")
+    print("Empty name:", add_item("   ", 10.0, 5))
+    print("Duplicate name:", add_item("ponni rice (1kg)", 65.0, 10))
+    print("Negative price:", add_item("Sugar (1kg)", -45.0, 10))
+    print("Negative stock:", add_item("Sugar (1kg)", 45.0, -5))
+    print("Zero quantity sale:", record_sale(rice_id, 0))

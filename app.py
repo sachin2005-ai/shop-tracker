@@ -17,14 +17,18 @@ if page == "Add Item":
 
     # Input boxes for the new item details
     name = st.text_input("Item Name (e.g., Ponni Rice 1kg)")
-    price = st.number_input("Price (Rs.)", value=0.0, step=1.0)
-    stock = st.number_input("Starting Stock", value=0, step=1)
-    low_stock_limit = st.number_input("Low Stock Limit", value=10, step=1)
+    price = st.number_input("Price (Rs.)", min_value=0.0, value=0.0, step=1.0)
+    stock = st.number_input("Starting Stock", min_value=0, value=0, step=1)
+    low_stock_limit = st.number_input("Low Stock Limit", min_value=0, value=10, step=1)
 
-    # Save the item when the button is clicked
+    # Validate and save the item when the button is clicked
     if st.button("Add Item"):
-        db.add_item(name, price, int(stock), int(low_stock_limit))
-        st.success(f"Added '{name}' to stock!")
+        ok, message = db.add_item(name, price, int(stock), int(low_stock_limit))
+
+        if ok:
+            st.success(message)
+        else:
+            st.error(message)
 
 # ---------------- PAGE 2: SELL ----------------
 elif page == "Sell":
@@ -48,7 +52,7 @@ elif page == "Sell":
 
         # Dropdown to pick which item the customer is buying
         selected_label = st.selectbox("Choose Item", list(item_map.keys()))
-        quantity = st.number_input("Quantity to Sell", value=1, step=1)
+        quantity = st.number_input("Quantity to Sell", min_value=1, value=1, step=1)
 
         # Record the sale when the button is clicked
         if st.button("Record Sale"):
@@ -133,6 +137,15 @@ elif page == "Reports":
         # Show a table of recent sales
         st.subheader("Recent Sales")
         st.dataframe(df)
+
+        # Convert the sales table to CSV text for downloading
+        csv_data = df.to_csv(index=False).encode("utf-8")
+        st.download_button(
+            label="Download Sales as CSV",
+            data=csv_data,
+            file_name="sales_report.csv",
+            mime="text/csv",
+        )
 
         # Add up total sales (Rs.) for each item and draw a bar chart
         st.subheader("Sales by Item (Rs.)")
